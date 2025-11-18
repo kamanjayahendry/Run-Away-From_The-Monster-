@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <svg width="250" height="70" viewBox="0 0 250 70" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="gradHero" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#ff6ec4; stop-opacity:1" />
+                <stop offset="100%" style="stop-color:#7873f5; stop-opacity:1" />
+            </linearGradient>
+        </defs>
+        <circle cx="35" cy="35" r="30" fill="url(#gradHero)" />
+        <path d="M25 25 L35 15 L45 25 L45 45 L25 45 Z" fill="white" stroke="white" stroke-width="2" />
+        <text x="35" y="40" font-family="Poppins, sans-serif" font-size="24" font-weight="700" text-anchor="middle"
+            fill="white">B</text>
+        <text x="80" y="30" font-family="Poppins, sans-serif" font-size="20" font-weight="600" fill="#333">Hero</text>
+        <text x="80" y="55" font-family="Poppins, sans-serif" font-size="22" font-weight="700" fill="#333">Betutu
+            Dev</text>
+        <p>by : Hendry Kamanjaya</p> 
+    </svg>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Run Away from The Monsters! - Edisi Lengkap</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #87CEEB;
+            /* Langit biru */
+            margin: 0;
+            padding: 0;
+            display: flex;
+            /* Menggunakan flexbox untuk tata letak vertikal */
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start; /* Mulai dari atas */
+            min-height: 100vh; /* Pastikan body mengambil seluruh tinggi viewport */
+            box-sizing: border-box;
+        }
+
+        canvas {
+            border: 2px solid #333;
+            background-color: #90EE90;
+            /* Rumput hijau */
+            touch-action: none;
+            /* Mencegah zoom/scroll pada canvas */
+            /* --- MODIFIKASI CANVAS UNTUK RESPONSIVITAS --- */
+            max-width: 95vw; /* Maksimal 95% lebar viewport */
+            max-height: 95vh; /* Maksimal 95% tinggi viewport */
+            width: auto;
+            height: auto;
+            /* Memastikan rasio 800x600 terjaga */
+            aspect-ratio: 800 / 600; 
+            margin: 10px auto;
+            /* ------------------------------------------- */
+        }
+
+        #score {
+            font-size: 20px;
+            margin: 10px;
+        }
+
+        #message {
+            font-size: 18px;
+            color: red;
+            min-height: 20px;
+        }
+
+        /* --- STYLING MOBILE CONTROLS BARU --- */
+        #mobileControls {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            padding: 10px;
+            box-sizing: border-box;
+            pointer-events: none;
+            /* Biarkan elemen di belakangnya dapat disentuh kecuali tombol */
+            background: rgba(0, 0, 0, 0.1); /* Sedikit latar belakang agar terlihat jelas */
+            z-index: 10;
+        }
+
+        #dpad {
+            display: grid;
+            grid-template-areas: ". up ." "left center right" ". down .";
+            /* --- Ukuran D-Pad yang responsif --- */
+            width: 30vw; 
+            height: 30vw;
+            max-width: 150px;
+            max-height: 150px;
+            /* ----------------------------------- */
+            pointer-events: auto;
+            /* Aktifkan pointer events untuk tombol */
+            margin-left: 10px;
+        }
+
+        #fireButton {
+            /* --- Ukuran Tombol Tembak yang responsif --- */
+            width: 15vw;
+            height: 15vw;
+            max-width: 80px;
+            max-height: 80px;
+            /* ------------------------------------------ */
+            border-radius: 50%;
+            background-color: red;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            cursor: pointer;
+            border: 4px solid darkred;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+            pointer-events: auto;
+            /* Aktifkan pointer events untuk tombol */
+            margin-right: 20px;
+        }
+
+        .dpad-btn {
+            background-color: #333;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            user-select: none;
+            cursor: pointer;
+            border: 2px solid #555;
+            margin: 2px;
+            border-radius: 5px;
+            box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .dpad-btn:active,
+        #fireButton:active {
+            background-color: #555;
+            box-shadow: none;
+        }
+
+        #btn-up {
+            grid-area: up;
+        }
+
+        #btn-left {
+            grid-area: left;
+        }
+
+        #btn-right {
+            grid-area: right;
+        }
+
+        #btn-down {
+            grid-area: down;
+        }
+        
+        /* --- MEDIA QUERY UNTUK ORIENTASI LANDSCAPE PADA PERANGKAT MOBILE --- */
+        @media screen and (orientation: landscape) and (max-width: 1000px) {
+            body {
+                /* Mengatur body agar konten bisa di-scroll jika melebihi tinggi */
+                overflow-y: auto; 
+                /* Mengubah arah flex menjadi baris di landscape */
+                flex-direction: row; 
+                justify-content: space-around;
+                align-items: center;
+                padding-top: 5px;
+            }
+
+            canvas {
+                /* Di mode landscape, berikan batasan tinggi lebih ketat */
+                max-height: 85vh;
+                max-width: 60vw;
+                margin: 0;
+                /* Pastikan canvas tidak mengambil terlalu banyak ruang vertikal */
+                flex-shrink: 0; 
+            }
+
+            h1, p, #score, #message {
+                /* Kontrol di-wrap dalam div untuk penempatan di sisi kiri */
+                width: 30vw;
+                max-width: 300px;
+                text-align: left;
+                margin-top: 5px;
+                flex-shrink: 0;
+            }
+
+            #mobileControls {
+                /* Di landscape, pindahkan controls ke sisi kanan/kiri, bukan di bawah */
+                position: static; 
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                width: auto;
+                height: 80vh;
+                margin-top: 5px;
+                background: none;
+                pointer-events: none;
+                
+            }
+            
+            #dpad {
+                /* D-Pad di atas tombol tembak */
+                width: 25vw;
+                height: 25vw;
+                max-width: 150px;
+                max-height: 150px;
+                margin: 0;
+            }
+
+            #fireButton {
+                /* Tombol tembak di bawah D-Pad */
+                width: 12vw;
+                height: 12vw;
+                max-width: 70px;
+                max-height: 70px;
+                margin: 20px 0 0 0;
+            }
+        }
+        /* --- AKHIR MEDIA QUERY LANDSCAPE --- */
+        
+        /* Mengatur agar konten informatif (judul, skor) tidak disembunyikan */
+        .game-info {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Styling judul game dan instruksi */
+        h1 {
+            font-size: min(8vw, 24px); 
+            margin-bottom: 5px;
+        }
+        p {
+            font-size: min(4vw, 14px);
+            margin-top: 0;
+        }
+        
+        /* SVG logo agar tidak terlalu besar */
+        svg {
+            width: 150px;
+            height: 50px;
+            margin-bottom: 10px;
+        }
+        
+        /* Perbaikan kecil pada tampilan informasi di Landscape */
+        @media screen and (orientation: landscape) and (max-width: 1000px) {
+            .game-info {
+                align-items: flex-start;
+                padding-left: 20px;
+            }
+        }
+        /* --- AKHIR STYLING MOBILE CONTROLS BARU --- */
+    </style>
+</head>
+
+<body>
+    <div class="game-info">
+        <h1>Run Away from The Monsters!</h1>
+        <p>Gunakan tombol **panah** untuk bergerak. Tekan **Spasi** untuk **menembak**. Kumpulkan harta, kalahkan monster, lalu ke finish untuk naik level!</p>
+        <div id="score">Skor: 0 | Level: 1</div>
+        <div id="message"></div>
+    </div>
+    
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+    <div id="mobileControls">
+        <div id="dpad">
+            <div class="dpad-btn" id="btn-up" data-key="ArrowUp">⬆️</div>
+            <div class="dpad-btn" id="btn-left" data-key="ArrowLeft">⬅️</div>
+            <div class="dpad-btn" id="btn-right" data-key="ArrowRight">➡️</div>
+            <div class="dpad-btn" id="btn-down" data-key="ArrowDown">⬇️</div>
+        </div>
+        <div id="fireButton">TEMBAK</div>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const messageElement = document.getElementById('message');
+        // --- AMBIL ELEMEN KONTROL MOBILE BARU ---
+        const fireButton = document.getElementById('fireButton');
+        const dpadButtons = document.querySelectorAll('.dpad-btn');
+        // ----------------------------------------
+
+        // Konstanta
+        const MONSTER_INITIAL_COUNT = 4;
+        // ⭐ PERBAIKAN: Mengubah jumlah total harta karun dari 8 menjadi 21
+        const TREASURE_TOTAL_COUNT = 21; 
+
+        // --- KONSTANTA KEMENANGAN TOTAL BARU ---
+        const MONSTERS_TO_WIN = 35;
+        const TREASURES_TO_WIN = 20;
+        // ---------------------------------------
+
+        // Objek Game
+        let player = { x: 50, y: 50, width: 30, height: 30, speed: 5, animationFrame: 0 };
+        let startPoint = { x: 20, y: 20, width: 60, height: 60, color: 'blue' };
+        let finishPoint = { x: 720, y: 520, width: 60, height: 60, color: 'red' };
+        let bullets = [];
+        let bulletSpeed = 10;
+        let lastDirection = 'right';
+
+        // Rintangan (Pohon) - Tetap
+        let obstacles = [
+            { x: 200, y: 200, width: 50, height: 100, color: 'brown' },
+            { x: 400, y: 100, width: 50, height: 100, color: 'brown' },
+            { x: 300, y: 500, width: 50, height: 100, color: 'brown' },
+            { x: 600, y: 400, width: 50, height: 100, color: 'brown' }
+        ];
+
+        // Harta Karun (21 total) - Kordinat dijamin di dalam kanvas
+        let initialTreasures = [
+            { x: 150, y: 250, width: 20, height: 20, color: 'gold' },
+            { x: 350, y: 150, width: 20, height: 20, color: 'gold' },
+            { x: 450, y: 350, width: 20, height: 20, color: 'gold' },
+            { x: 80, y: 400, width: 20, height: 20, color: 'gold' },
+            { x: 550, y: 350, width: 20, height: 20, color: 'gold' },
+            { x: 550, y: 150, width: 20, height: 20, color: 'gold' },
+            { x: 630, y: 30, width: 20, height: 20, color: 'gold' },
+            { x: 620, y: 40, width: 20, height: 20, color: 'gold' },
+            { x: 650, y: 350, width: 20, height: 20, color: 'gold' },
+            { x: 120, y: 250, width: 20, height: 20, color: 'gold' },
+            { x: 320, y: 150, width: 20, height: 20, color: 'gold' },
+            { x: 430, y: 350, width: 20, height: 20, color: 'gold' },
+            { x: 90, y: 40, width: 20, height: 20, color: 'gold' },
+            { x: 560, y: 350, width: 20, height: 20, color: 'gold' },
+            { x: 570, y: 150, width: 20, height: 20, color: 'gold' },
+            { x: 120, y: 350, width: 20, height: 20, color: 'gold' },
+            // ⭐ PERBAIKAN: Mengubah koordinat y yang sebelumnya 720 (di luar kanvas) menjadi 550
+            { x: 210, y: 550, width: 20, height: 20, color: 'gold' },
+            { x: 240, y: 350, width: 20, height: 20, color: 'gold' },
+            { x: 100, y: 320, width: 20, height: 20, color: 'gold' },
+            { x: 30, y: 20, width: 20, height: 20, color: 'gold' },
+            { x: 750, y: 200, width: 20, height: 20, color: 'gold' }
+        ];
+        let treasures = []; // Akan diinisialisasi di initializeLevel
+
+        // Monster - Akan diinisialisasi di initializeLevel
+        let monsters = [];
+        let monsterIdCounter = 1; // Untuk ID unik
+
+        // Status Game
+        let score = 0;
+        let collectedTreasures = 0; // Harta yang dikumpulkan di level saat ini
+        let level = 1;
+        let gameOver = false;
+        let keys = {};
+        let frameCount = 0;
+        let monstersKilled = 0; // Monster yang dibunuh di level saat ini
+        let monstersToKill = MONSTER_INITIAL_COUNT; // Jumlah monster yang harus dibunuh untuk level ini
+
+        // --- VARIABEL GLOBAL BARU ---
+        let totalMonstersKilled = 0; // Pelacakan total monster yang terbunuh selama semua level
+        let totalTreasuresCollected = 0; // Pelacakan total harta yang dikumpulkan selama semua level
+        // ----------------------------
+
+        // --- Event Listeners Keyboard (Tetap untuk PC) ---
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.key === ' ' && !gameOver) {
+                shoot();
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // --- Event Listeners Touch/Mobile BARU ---
+        dpadButtons.forEach(button => {
+            const key = button.getAttribute('data-key');
+
+            // Touch Start: Menggantikan keydown
+            button.addEventListener('touchstart', (e) => {
+                e.preventDefault(); // Penting untuk mencegah zoom/scroll browser
+                keys[key] = true;
+                updateDirection(key);
+            });
+
+            // Touch End: Menggantikan keyup
+            button.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                keys[key] = false;
+            });
+        });
+
+        // Tombol Tembak
+        fireButton.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!gameOver) {
+                shoot();
+            }
+        });
+        // -----------------------------------------------
+
+        function updateDirection(key) {
+            if (key === 'ArrowUp') lastDirection = 'up';
+            else if (key === 'ArrowDown') lastDirection = 'down';
+            else if (key === 'ArrowLeft') lastDirection = 'left';
+            else if (key === 'ArrowRight') lastDirection = 'right';
+        }
+
+        // --- Fungsi Utility ---
+
+        function checkCollision(obj1, obj2) {
+            return obj1.x < obj2.x + obj2.width &&
+                obj1.x + obj1.width > obj2.x &&
+                obj1.y < obj2.y + obj2.height &&
+                obj1.y + obj1.height > obj2.y;
+        }
+
+        function getRandomSpawnPosition(width, height) {
+            let safe = false;
+            let pos = {};
+            const padding = 10; // Jarak aman dari tepi dan objek
+            const maxAttempts = 100;
+
+            for (let i = 0; i < maxAttempts; i++) {
+                pos.x = Math.floor(Math.random() * (canvas.width - width - 2 * padding)) + padding;
+                pos.y = Math.floor(Math.random() * (canvas.height - height - 2 * padding)) + padding;
+                pos.width = width;
+                pos.height = height;
+                safe = true;
+
+                // Cek tabrakan dengan rintangan/obstacle (Pohon)
+                if (obstacles.some(ob => checkCollision(pos, ob))) {
+                    safe = false;
+                    continue;
+                }
+                // Cek tabrakan dengan start/finish point
+                if (checkCollision(pos, startPoint) || checkCollision(pos, finishPoint)) {
+                    safe = false;
+                    continue;
+                }
+                // Cek jarak aman dari pemain awal
+                if (Math.abs(pos.x - player.x) < 150 && Math.abs(pos.y - player.y) < 150) {
+                    safe = false;
+                    continue;
+                }
+
+                if (safe) return pos;
+            }
+            // Jika gagal menemukan posisi aman, kembalikan posisi acak standar
+            return { x: Math.random() * (canvas.width - width), y: Math.random() * (canvas.height - height), width: width, height: height };
+        }
+
+        function spawnMonster() {
+            const pos = getRandomSpawnPosition(30, 30);
+            const newMonster = {
+                id: monsterIdCounter++,
+                x: pos.x,
+                y: pos.y,
+                width: 30,
+                height: 30,
+                color: 'purple',
+                // Kecepatan monster sedikit meningkat di setiap level
+                speed: 2 + (level - 1) * 0.5,
+                isAlive: true
+            };
+            monsters.push(newMonster);
+            // monstersToKill tidak di-increment di sini karena monstersToKill adalah target level
+            messageElement.innerText = `Monster baru (ID ${newMonster.id}) muncul! Total target kill: ${MONSTERS_TO_WIN - totalMonstersKilled} lagi.`;
+        }
+
+        function initializeLevel(isNewGame = false) {
+            // Reset posisi pemain ke start
+            player.x = startPoint.x + startPoint.width / 2 - player.width / 2;
+            player.y = startPoint.y + startPoint.height / 2 - player.height / 2;
+
+            // Reset status harta level saat ini
+            // Pastikan kita mengambil semua harta (TREASURE_TOTAL_COUNT sekarang 21)
+            treasures = initialTreasures.slice(0, TREASURE_TOTAL_COUNT).map(t => ({ ...t, collected: false }));
+            collectedTreasures = 0;
+
+            // Reset status monster level saat ini
+            monsters = [];
+            monstersKilled = 0;
+            monstersToKill = MONSTER_INITIAL_COUNT + (level - 1) * 2; // Naikkan jumlah target monster per level
+            monsterIdCounter = 1;
+            bullets = [];
+
+            // --- Hanya reset total jika ini adalah Game Baru (panggilan awal) ---
+            if (isNewGame) {
+                totalMonstersKilled = 0;
+                totalTreasuresCollected = 0;
+                level = 1;
+                score = 0;
+            }
+            // --------------------------------------------------------------------
+
+            // Spawn monster awal
+            for (let i = 0; i < MONSTER_INITIAL_COUNT; i++) {
+                spawnMonster();
+            }
+
+            // Perbarui pesan
+            messageElement.innerText = `Level ${level} dimulai! Kumpulkan harta (${TREASURE_TOTAL_COUNT}) dan kalahkan ${monstersToKill} monster level ini!`;
+            gameOver = false;
+        }
+
+        // --- Fungsi Tembak ---
+        function shoot() {
+            // Peluru muncul dari tengah pemain
+            let bulletX = player.x + player.width / 2 - 2.5;
+            let bulletY = player.y + player.height / 2 - 2.5;
+
+            bullets.push({
+                x: bulletX,
+                y: bulletY,
+                width: 5,
+                height: 5,
+                color: 'red',
+                direction: lastDirection
+            });
+        }
+
+        // --- Fungsi Gambar Objek (tetap sama) ---
+
+        function drawPlayer(p) {
+            let isMoving = keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'];
+
+            // Kepala dan Rambut
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(p.x + 15, p.y + 8, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'peachpuff';
+            ctx.beginPath();
+            ctx.arc(p.x + 15, p.y + 12, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Baju dan Lengan
+            ctx.fillStyle = 'gray';
+            ctx.fillRect(p.x + 10, p.y + 18, 10, 12);
+            ctx.fillStyle = 'peachpuff';
+            ctx.fillRect(p.x + 6, p.y + 20, 4, 6);
+            ctx.fillRect(p.x + 20, p.y + 20, 4, 6);
+
+            // Celana & Sepatu (Animasi Kaki)
+            let legL_x = p.x + 10;
+            let legR_x = p.x + 15;
+
+            if (isMoving && frameCount % 10 < 5) {
+                // Kaki kiri maju (bergeser sedikit)
+                legL_x -= 1;
+                legR_x += 1;
+            } else if (isMoving) {
+                // Kaki kanan maju
+                legL_x += 1;
+                legR_x -= 1;
+            }
+
+            // Kaki Kiri
+            ctx.fillStyle = 'blue';
+            ctx.fillRect(legL_x, p.y + 30, 5, 15);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(legL_x, p.y + 45, 5, 5);
+
+            // Kaki Kanan
+            ctx.fillStyle = 'blue';
+            ctx.fillRect(legR_x, p.y + 30, 5, 15);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(legR_x, p.y + 45, 5, 5);
+        }
+
+        function drawMonster(m) {
+            if (!m.isAlive) return;
+            ctx.fillStyle = m.color;
+            ctx.beginPath();
+            ctx.ellipse(m.x + 15, m.y + 20, 12, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(m.x + 10, m.y + 15, 3, 0, Math.PI * 2);
+            ctx.arc(m.x + 20, m.y + 15, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.moveTo(m.x + 12, m.y + 25);
+            ctx.lineTo(m.x + 15, m.y + 30);
+            ctx.lineTo(m.x + 18, m.y + 25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = m.color;
+            ctx.fillRect(m.x + 5, m.y + 18, 6, 4);
+            ctx.fillRect(m.x + 19, m.y + 18, 6, 4);
+        }
+
+        function drawTree(ob) {
+            ctx.fillStyle = 'brown';
+            ctx.fillRect(ob.x + 20, ob.y + 50, 10, 50);
+            ctx.fillRect(ob.x + 15, ob.y + 40, 5, 20);
+            ctx.fillRect(ob.x + 30, ob.y + 35, 5, 15);
+            ctx.fillRect(ob.x + 25, ob.y + 60, 5, 10);
+            ctx.fillStyle = 'green';
+            ctx.beginPath();
+            ctx.arc(ob.x + 25, ob.y + 30, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(ob.x + 15, ob.y + 25, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(ob.x + 35, ob.y + 25, 10, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawStart(s) {
+            ctx.fillStyle = s.color;
+            ctx.fillRect(s.x + 10, s.y + 30, 40, 30);
+            ctx.beginPath();
+            ctx.moveTo(s.x + 10, s.y + 30);
+            ctx.lineTo(s.x + 30, s.y + 10);
+            ctx.lineTo(s.x + 50, s.y + 30);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'black';
+            ctx.fillRect(s.x + 25, s.y + 45, 10, 15);
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.fillText('START', s.x + 18, s.y + 55);
+        }
+
+        function drawFinish(f) {
+            ctx.fillStyle = f.color;
+            ctx.fillRect(f.x + 5, f.y + 25, 50, 35);
+            ctx.beginPath();
+            ctx.moveTo(f.x + 5, f.y + 25);
+            ctx.lineTo(f.x + 30, f.y + 5);
+            ctx.lineTo(f.x + 55, f.y + 25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'yellow';
+            ctx.fillRect(f.x + 15, f.y + 35, 8, 8);
+            ctx.fillRect(f.x + 37, f.y + 35, 8, 8);
+            ctx.fillStyle = 'black';
+            ctx.fillRect(f.x + 25, f.y + 40, 10, 20);
+            ctx.fillStyle = 'white';
+            ctx.font = '12px Arial';
+            ctx.fillText('FINISH', f.x + 15, f.y + 58);
+        }
+
+        function drawCoin(t) {
+            if (!t.collected) {
+                ctx.fillStyle = 'gold';
+                ctx.beginPath();
+                ctx.arc(t.x + 10, t.y + 10, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = 'black';
+                ctx.font = '14px Arial';
+                ctx.fillText('$', t.x + 7, t.y + 15);
+            }
+        }
+
+        function drawBullet(b) {
+            ctx.fillStyle = b.color;
+            ctx.fillRect(b.x, b.y, b.width, b.height);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawStart(startPoint);
+            drawFinish(finishPoint);
+            drawPlayer(player);
+
+            obstacles.forEach(ob => { drawTree(ob); });
+            treasures.forEach(t => { drawCoin(t); });
+
+            monsters.filter(m => m.isAlive).forEach(m => { drawMonster(m); });
+            bullets.forEach(b => { drawBullet(b); });
+        }
+
+        // --- Fungsi Logika ---
+        function update() {
+            if (gameOver) return;
+
+            let originalX = player.x;
+            let originalY = player.y;
+
+            // 1. Gerakkan Pemain (Movement)
+            let moved = false;
+            if (keys['ArrowUp']) { player.y -= player.speed; moved = true; updateDirection('ArrowUp'); }
+            if (keys['ArrowDown']) { player.y += player.speed; moved = true; updateDirection('ArrowDown'); }
+            if (keys['ArrowLeft']) { player.x -= player.speed; moved = true; updateDirection('ArrowLeft'); }
+            if (keys['ArrowRight']) { player.x += player.speed; moved = true; updateDirection('ArrowRight'); }
+
+            // Batas Dinding Kanvas
+            player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+            player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+
+            // 2. Cek Tabrakan Rintangan (Obstacle Collision)
+            obstacles.forEach(ob => {
+                if (checkCollision(player, ob)) {
+                    // Kembalikan posisi ke sebelum tabrakan
+                    player.x = originalX;
+                    player.y = originalY;
+                }
+            });
+
+            // 3. Gerakkan Monster Mengejar Pemain (Monster AI)
+            frameCount++;
+            if (frameCount % 5 === 0) {
+                monsters.filter(m => m.isAlive).forEach(m => {
+                    if (m.x < player.x) m.x += m.speed;
+                    else if (m.x > player.x) m.x -= m.speed;
+                    if (m.y < player.y) m.y += m.speed;
+                    else if (m.y > player.y) m.y -= m.speed;
+                });
+            }
+
+            // 4. Gerakkan Peluru & Cek Tabrakan Peluru-Monster
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                if (b.direction === 'up') b.y -= bulletSpeed;
+                else if (b.direction === 'down') b.y += bulletSpeed;
+                else if (b.direction === 'left') b.x -= bulletSpeed;
+                else if (b.direction === 'right') b.x += bulletSpeed;
+
+                // Hapus peluru yang keluar layar
+                if (b.x < -b.width || b.x > canvas.width || b.y < -b.height || b.y > canvas.height) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                // Cek Tabrakan Peluru-Monster (Bullet-Monster Collision)
+                let hitMonster = false;
+                for (let j = monsters.length - 1; j >= 0; j--) {
+                    const m = monsters[j];
+                    if (m.isAlive && checkCollision(b, m)) {
+                        m.isAlive = false;
+                        score += 50;
+                        monstersKilled++;
+                        totalMonstersKilled++; // <<< UPDATE GLOBAL MONSTER KILL
+                        messageElement.innerText = `Skor +50! Monster ${m.id} terbunuh! Total Monster: ${totalMonstersKilled}/${MONSTERS_TO_WIN}`;
+                        bullets.splice(i, 1);
+                        hitMonster = true;
+
+                        // --- LOGIKA SPAWN MONSTER BARU ---
+                        // Monster baru akan terus muncul hingga target total tercapai
+                        if (monsters.filter(m => m.isAlive).length < MONSTER_INITIAL_COUNT && totalMonstersKilled < MONSTERS_TO_WIN) {
+                            spawnMonster();
+                        }
+                        // ----------------------------------
+
+                        break;
+                    }
+                }
+                if (hitMonster) continue;
+            }
+
+
+            // 5. Cek Tabrakan Pemain-Monster (Player-Monster Collision)
+            monsters.filter(m => m.isAlive).forEach(m => {
+                if (checkCollision(player, m)) {
+                    gameOver = true;
+                    messageElement.innerText = 'Game Over! Kamu disentuh monster. Refresh untuk mulai lagi.';
+                }
+            });
+
+            // 6. Cek Pengumpulan Harta (Treasure Collection)
+            treasures.forEach(t => {
+                if (!t.collected && checkCollision(player, t)) {
+                    t.collected = true;
+                    collectedTreasures++;
+                    totalTreasuresCollected++; // <<< UPDATE GLOBAL HARTA
+                    score += 10;
+                }
+            });
+
+            // 7. Cek Mencapai Finish (Win/Level Up Condition)
+            if (checkCollision(player, finishPoint)) {
+
+                // --- Cek Kemenangan Total (Syarat Global: 35 Monster dan 20 Harta) ---
+                if (totalMonstersKilled >= MONSTERS_TO_WIN && totalTreasuresCollected >= TREASURES_TO_WIN) {
+                    gameOver = true;
+                    score += 500; // Bonus Win Akhir
+                    messageElement.innerText = `🎉 SELAMAT! Kamu MEMENANGKAN GAME! Skor Akhir: ${score}. Refresh untuk mulai lagi.`;
+                    return;
+                }
+                // ---------------------------------------------------------------------
+
+                // Logika Naik Level (Syarat Level Saat Ini)
+                if (collectedTreasures === TREASURE_TOTAL_COUNT && monstersKilled >= monstersToKill) {
+                    level++;
+                    score += 100; // Bonus Level Up
+                    messageElement.innerText = `Level ${level - 1} Selesai! Bonus +100! Bersiap untuk Level ${level}...`;
+
+                    setTimeout(() => {
+                        initializeLevel(); // Panggil initializeLevel tanpa flag isNewGame (mempertahankan total)
+                    }, 1500);
+                    return;
+                } else if (collectedTreasures !== TREASURE_TOTAL_COUNT) {
+                    messageElement.innerText = `Belum lengkap! Kumpulkan semua harta (${collectedTreasures}/${TREASURE_TOTAL_COUNT}) dulu sebelum ke finish.`;
+                } else if (monstersKilled < monstersToKill) {
+                    messageElement.innerText = `Belum lengkap! Kalahkan ${monstersToKill - monstersKilled} monster level ini lagi sebelum ke finish.`;
+                }
+            }
+
+            // Perbarui tampilan skor
+            scoreElement.innerText = `Skor: ${score} | Level: ${level} | Harta Level: ${collectedTreasures}/${TREASURE_TOTAL_COUNT} | Monster Kill Level: ${monstersKilled}/${monstersToKill} | Total Harta: ${totalTreasuresCollected}/${TREASURES_TO_WIN} | Total Monster: ${totalMonstersKilled}/${MONSTERS_TO_WIN}`;
+        }
+
+        // --- Loop Game ---
+        function gameLoop() {
+            if (!gameOver) {
+                update();
+            }
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Mulai Game
+        initializeLevel(true); // Panggil inisialisasi level 1 dengan flag 'Game Baru'
+        gameLoop();
+    </script>
+</body>
+
+</html>
